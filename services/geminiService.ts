@@ -32,7 +32,7 @@ export const analyzeVehicleByVin = async (vin: string): Promise<Partial<VehicleA
        Réponds uniquement en JSON pur.`;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-1.5-flash',
     contents: `Décoder précisément le VIN : ${vin} selon ISO 3779. JSON.`,
     config: {
       systemInstruction: systemPrompt,
@@ -74,35 +74,29 @@ export const analyzeVehicleCritical = async (
        Ta mission est d'extraire le VIN (Numéro de Châssis) de l'image.
        
        RÈGLES CRITIQUES (ISO 3779 & NM ISO 3779 Maroc) :
-       1. VIN = 17 caractères alphanumériques (0-9, A-Z sauf I, O, Q pour éviter confusion).
-       2. Isole la zone du VIN (pare-brise, portière, carte grise) et OCR le texte.
-       3. CORRIGE les erreurs d'OCR courantes :
-          - 'I' -> '1'
-          - 'O' -> '0'
-          - 'Q' -> '0'
-          - 'B' -> '8'
-          - 'S' -> '5'
-          - 'Z' -> '2'
+       1. VIN = 17 caractères alphanumériques (0-9, A-Z sauf I, O, Q).
+       2. SI IMAGE = CARTE GRISE : Extrais DIRECTEMENT la Marque, le Modèle (Dénomination commerciale), le Carburant, et l'Immatriculation du texte imprimé. Ne te base pas uniquement sur le décodage VIN.
+       3. SI IMAGE = VIN SEUL : Corrige l'OCR (I=1, O=0, B=8, S=5, Z=2). Le VIN prime.
        
        ANALYSE DU VÉHICULE (DÉDUCTION) :
-       - Utilise le WMI (3 premiers chars) pour la Marque/Pays.
-       - Utilise le VDS (chars 4-9) pour le Modèle/Moteur.
-       - Utilise le caractère 10 pour l'Année Modèle (Code Année).
+       - Code WMI (3 chars) -> Marque.
+       - Code VDS (chars 4-9) -> Modèle/Moteur.
+       - Code Année (char 10) -> Année Fabrication.
        
        EXTRAIRE :
-       - brand : Nom du constructeur (Uppercased).
-       - model : Modèle déduit du VDS.
-       - vin : Le VIN corrigé de 17 caractères.
-       - deductionReasoning : "Identifié [Marque] [Modèle] grâce au code WMI [XXX] et VDS [XXXX]."
-       - yearOfManufacture : Année déduite du 10ème caractère.
-       - licensePlate : Immatriculation (si visible).
-       - registrationYear : Année 1ère mise en circulation (si visible carte grise).
+       - brand : Marque (ex: MERCEDES-BENZ, MG, AUDI).
+       - model : Modèle commercial (ex: GLC 220d, GOLF 8). Si Carte Grise, utiliser le nom écrit.
+       - vin : Le VIN normalisé de 17 caractères.
+       - deductionReasoning : Justification courte (ex: "VIN lu W1N... + Modèle GLC 220d lu sur carte grise").
+       - yearOfManufacture : Année déduite du VIN.
+       - licensePlate : Immatriculation (Format MAROC 12345|A|1 ou WW).
+       - registrationYear : Année mise en circulation (Date MC sur carte grise).
        
        Réponds uniquement en JSON pur.
        FORMAT DATES : Années de 4 chiffres (YYYY).`;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-1.5-flash',
     contents: {
       parts: [
         { inlineData: { mimeType: 'image/jpeg', data: base64Image.split(',')[1] || base64Image } },
@@ -186,7 +180,7 @@ export const analyzeVehicleDetails = async (
        Réponds uniquement en JSON pur.`;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-1.5-flash',
     contents: {
       parts: [
         { inlineData: { mimeType: 'image/jpeg', data: base64Image.split(',')[1] || base64Image } },
@@ -252,7 +246,7 @@ export const getVinAnalysisReport = async (vin: string): Promise<string> => {
        Ton expert et professionnel. Pas de bla-bla générique.`;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
+    model: 'gemini-1.5-flash',
     contents: `Génère le rapport d'expertise pour le VIN : ${vin}.`,
     config: {
       systemInstruction: systemPrompt,
@@ -268,7 +262,7 @@ export const getVinAnalysisReport = async (vin: string): Promise<string> => {
 export const chatWithExpert = async (history: Content[], question: string): Promise<string> => {
   const ai = getAIClient();
   const chat = ai.chats.create({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-1.5-flash',
     config: {
       systemInstruction: `Tu es KHABIR, un expert automobile marocain très expérimenté et serviable. 
             Réponds aux questions techniques sur les véhicules, les pannes, les procédures d'entretien, et le marché marocain. 
